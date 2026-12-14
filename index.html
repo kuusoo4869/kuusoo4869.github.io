@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- 关键：强制页面内所有 http 请求升级为 https -->
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />
+
+  <title>你的名字 | 个人主页</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0d1117;
+      color: #c9d1d9;
+      line-height: 1.7;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 48px 20px;
+    }
+    .container { max-width: 680px; width: 100%; }
+    h1 { font-size: 28px; color: #f0f6fc; margin-bottom: 8px; }
+    .sub { color: #8b949e; margin-bottom: 32px; }
+    .card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .card h2 { font-size: 16px; color: #58a6ff; margin-bottom: 12px; }
+    a { color: #58a6ff; text-decoration: none; }
+    a:hover { color: #79c0ff; text-decoration: underline; }
+    footer { text-align: center; color: #6e7681; font-size: 13px; margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>你的名字</h1>
+    <p class="sub">前端开发者 · 开源爱好者</p>
+
+    <section class="card">
+      <h2>关于我</h2>
+      <p>你好，我是你的名字，热爱编程与开源。这个页面通过 GitHub Pages 的 HTTPS 提供访问。</p>
+    </section>
+
+    <section class="card">
+      <h2>链接</h2>
+      <ul style="list-style:none;">
+        <li>GitHub：<a href="https://github.com/你的用户名" target="_blank" rel="noopener">@你的用户名</a></li>
+        <li>邮箱：<a href="mailto:you@example.com">you@example.com</a></li>
+      </ul>
+    </section>
+
+    <footer>© 2025 你的名字 · Served over HTTPS by GitHub Pages</footer>
+  </div>
+</body>
+</html>
