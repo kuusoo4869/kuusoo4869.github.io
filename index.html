@@ -4,57 +4,229 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <!-- 关键：强制页面内所有 http 请求升级为 https -->
+  <!-- 强制页面内所有 http 请求升级为 https -->
   <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />
 
-  <title>你的名字 | 个人主页</title>
+  <title>空想 · 个人主页</title>
+  <meta name="description" content="空想的个人主页 —— 记录想法、作品与联系方式。" />
+  <meta name="author" content="空想" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="profile" />
+  <meta property="og:title" content="空想 · 个人主页" />
+  <meta property="og:description" content="空想的个人主页 —— 记录想法、作品与联系方式。" />
+  <meta property="og:url" content="https://kuusoo.me/" />
+  <meta name="twitter:card" content="summary" />
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230d1117'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%2358a6ff' font-family='sans-serif'>空</text></svg>" />
+
   <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #c9d1d9;
+      --text-strong: #f0f6fc;
+      --muted: #8b949e;
+      --faint: #6e7681;
+      --accent: #58a6ff;
+      --accent-hover: #79c0ff;
+    }
+
     * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
     body {
-      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: #0d1117;
-      color: #c9d1d9;
-      line-height: 1.7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                   "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      background-image:
+        radial-gradient(820px circle at 12% -8%, rgba(88, 166, 255, .10), transparent 55%),
+        radial-gradient(680px circle at 92% 4%, rgba(163, 113, 247, .08), transparent 55%);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.75;
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 48px 20px;
+      padding: 72px 20px 56px;
+      -webkit-font-smoothing: antialiased;
     }
-    .container { max-width: 680px; width: 100%; }
-    h1 { font-size: 28px; color: #f0f6fc; margin-bottom: 8px; }
-    .sub { color: #8b949e; margin-bottom: 32px; }
+
+    .container { max-width: 680px; width: 100%; min-width: 0; }
+
+    /* ---------- 头部 ---------- */
+    header { margin-bottom: 40px; }
+
+    .monogram {
+      width: 62px; height: 62px;
+      border-radius: 16px;
+      display: grid; place-items: center;
+      font-size: 28px; font-weight: 600;
+      color: var(--accent);
+      background: linear-gradient(160deg, #1b2330, #161b22);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px -12px rgba(88, 166, 255, .5);
+      margin-bottom: 22px;
+      user-select: none;
+    }
+
+    h1 {
+      font-size: 30px;
+      font-weight: 650;
+      letter-spacing: -.01em;
+      color: var(--text-strong);
+      margin-bottom: 6px;
+    }
+
+    .sub { color: var(--muted); font-size: 15px; }
+
+    /* ---------- 卡片 ---------- */
     .card {
-      background: #161b22;
-      border: 1px solid #30363d;
+      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 24px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+      transition: border-color .2s ease, transform .2s ease;
     }
-    .card h2 { font-size: 16px; color: #58a6ff; margin-bottom: 12px; }
-    a { color: #58a6ff; text-decoration: none; }
-    a:hover { color: #79c0ff; text-decoration: underline; }
-    footer { text-align: center; color: #6e7681; font-size: 13px; margin-top: 32px; }
+
+    .card:hover {
+      border-color: #3d444d;
+      transform: translateY(-1px);
+    }
+
+    .card h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card h2::before {
+      content: "";
+      width: 3px; height: 13px;
+      border-radius: 2px;
+      background: currentColor;
+      opacity: .85;
+    }
+
+    .card p { color: var(--text); font-size: 15px; }
+    .card p + p { margin-top: 12px; }
+
+    /* ---------- 链接 ---------- */
+    .links { list-style: none; display: grid; gap: 10px; }
+
+    .links li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+      flex-wrap: wrap;
+    }
+
+    .links .label {
+      color: var(--faint);
+      min-width: 62px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      transition: color .15s ease, border-color .15s ease;
+      overflow-wrap: anywhere;
+    }
+
+    a:hover { color: var(--accent-hover); border-bottom-color: currentColor; }
+
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 3px;
+    }
+
+    /* ---------- 页脚 ---------- */
+    footer {
+      margin-top: 40px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--faint);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+
+    footer .dot { opacity: .45; margin: 0 6px; }
+
+    /* ---------- 响应式 ---------- */
+    @media (max-width: 520px) {
+      body { padding: 44px 18px 40px; }
+      h1 { font-size: 26px; }
+      .card { padding: 20px; }
+      .monogram { width: 54px; height: 54px; font-size: 24px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>你的名字</h1>
-    <p class="sub">前端开发者 · 开源爱好者</p>
+    <header>
+      <div class="monogram" aria-hidden="true">空</div>
+      <h1>空想</h1>
+      <p class="sub">Kuusoo · 个人主页</p>
+    </header>
 
-    <section class="card">
-      <h2>关于我</h2>
-      <p>你好，我是你的名字，热爱编程与开源。这个页面通过 GitHub Pages 的 HTTPS 提供访问。</p>
-    </section>
+    <main>
+      <section class="card">
+        <h2>关于</h2>
+        <p>你好，我是空想。这里是我的个人主页，用来收拢一些想法、作品和联系方式。</p>
+      </section>
 
-    <section class="card">
-      <h2>链接</h2>
-      <ul style="list-style:none;">
-        <li>GitHub：<a href="https://github.com/你的用户名" target="_blank" rel="noopener">@你的用户名</a></li>
-        <li>邮箱：<a href="mailto:you@example.com">you@example.com</a></li>
-      </ul>
-    </section>
+      <section class="card">
+        <h2>联系</h2>
+        <ul class="links">
+          <li>
+            <span class="label">邮箱</span>
+            <a href="mailto:mail@kuusoo.me">mail@kuusoo.me</a>
+          </li>
+          <li>
+            <span class="label">GitHub</span>
+            <a href="https://github.com/kuusoo4869" target="_blank" rel="noopener noreferrer">@kuusoo4869</a>
+          </li>
+          <li>
+            <span class="label">本站</span>
+            <a href="https://kuusoo.me">kuusoo.me</a>
+          </li>
+        </ul>
+      </section>
+    </main>
 
-    <footer>© 2025 你的名字 · Served over HTTPS by GitHub Pages</footer>
+    <footer>
+      <div>© <span id="year">2026</span> 空想</div>
+      <div>由 GitHub Pages 提供 · 通过 Cloudflare 加速</div>
+    </footer>
   </div>
+
+  <script>
+    // 页脚年份自动跟随当前时间
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
 </body>
 </html>
