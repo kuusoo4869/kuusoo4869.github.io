@@ -455,69 +455,60 @@
     })();
 
     // ---------- 自动刷新：站点内容更新后自动重载 ----------
-    // 设计：轮询当前页面（带时间戳绕过缓存），对正文做「稳定指纹」，
-    // 指纹变化即表示站点已更新 → 自动 reload。
-    // 注意：Cloudflare 会对邮箱做随机混淆（每次响应密文不同），
-    // 因此指纹必须剔除混淆内容，否则会每次误判为已更新而无限重载。
+    // 原理：轮询当前页面（带时间戳绕过缓存），读取响应的 Last-Modified。
+    // 该时间戳由 GitHub Pages 在构建时写入，内容更新后必然变化，且每次请求稳定。
+    // 发现比「本页加载时」更新的时间戳 → 说明站点已发布新版本 → 自动 reload。
+    //
+    // 为什么不用全文哈希：Cloudflare 的邮箱保护每次响应都会随机化密文，
+    // 全文哈希必然不同，会导致无限重载。
     (function () {
-      var GUARD_KEY = '__lr_guard__';
-      var INTERVAL = 5000;
+      var INTERVAL = 5000;   // 轮询间隔（毫秒）
+      var KEY = '__lr_seen__'; // sessionStorage：上次已重载到的版本时间戳
 
-      // 会话级防抖：若 10 秒内已经重载过，说明刚拿到新版本，本轮不再重载
+      // 本页加载时服务器给的 Last-Modified（由 Cloudflare 注入的 response 头拿不到，
+      // 因此用页面自身在文档里的构建标记作基线）
+      var baseline = (document.lastModified ? new Date(document.lastModified).getTime() : 0) || 0;
+
+      // 若会话里已经记录过更新的版本，且当前文档还是旧的，说明浏览器从缓存恢复的旧页面 → 立即重载
       try {
-        var g = sessionStorage.getItem(GUARD_KEY);
-        if (g && Date.now() - Number(g) < 10000) { return; }
-      } catch (e) { /* sessionStorage 不可用时降级为不防抖 */ }
-
-      // 取「稳定指纹」：剔除 Cloudflare 邮箱保护与统计脚本等易变内容
-      function fingerprint(html) {
-        return html
-          // 邮箱保护链接与密文
-          .replace(/<a[^>]*href="\/cdn-cgi\/l\/email-protection[^"]*"[^>]*>[\s\S]*?<\/a>/g, '')
-          .replace(/data-cfemail="[^"]*"/g, '')
-          .replace(/__cf_email__/g, '')
-          .replace(/<script[^>]*data-cf[^>]*>[\s\S]*?<\/script>/g, '')
-          .replace(/<script[^>]*cloudflareinsights[^>]*>[\s\S]*?<\/script>/g, '')
-          // 其它可能的动态脚本/时间戳
-          .replace(/<script[^>]*src="https?:\/\/static\.cloudflareinsights\.com[^>]*>[\s\S]*?<\/script>/g, '')
-          .replace(/\?v=[0-9.]+/g, '')
-          .replace(/\s+/g, ' ')
-          .trim();
-      }
-
-      // 当前页面的基线指纹（用页面自身 HTML 计算，不额外请求）
-      var baseline = fingerprint(document.documentElement.outerHTML);
+        var seen = Number(sessionStorage.getItem(KEY) || 0);
+        if (seen && baseline && seen > baseline) {
+          sessionStorage.removeItem(KEY);
+          location.reload();
+          return;
+        }
+      } catch (e) { /* ignore */ }
 
       var timer = null;
 
       function check() {
         var url = location.pathname + '?_lr=' + Date.now();
-        fetch(url, { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
-          .then(function (r) { return r.ok ? r.text() : null; })
-          .then(function (html) {
-            if (!html) return;
-            var fresh = fingerprint(html);
-            if (fresh !== baseline) {
-              // 站点内容已更新 → 记录防抖时间后重载
-              try { sessionStorage.setItem(GUARD_KEY, String(Date.now())); } catch (e) {}
+        fetch(url, { method: 'HEAD', cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) return null;
+            var lm = r.headers.get('Last-Modified');
+            if (!lm) return null;
+            var t = new Date(lm).getTime();
+            return isFinite(t) ? t : null;
+          })
+          .then(function (t) {
+            if (t === null) return;
+            if (baseline === 0) { baseline = t; return; } // 首次拿到基线，不重载
+            if (t > baseline) {
+              // 站点已发布更新版本 → 记录版本并重载
+              try { sessionStorage.setItem(KEY, String(t)); } catch (e) {}
               location.reload();
             }
           })
-          .catch(function () { /* 网络抖动忽略，下一轮再试 */ });
+          .catch(function () { /* 网络抖动，下一轮再试 */ });
       }
 
-      function start() {
-        if (timer) return;
-        timer = setInterval(check, INTERVAL);
-      }
-
-      function stop() {
-        if (timer) { clearInterval(timer); timer = null; }
-      }
+      function start() { if (!timer) timer = setInterval(check, INTERVAL); }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
       // 页面可见时才轮询，后台标签页不做无用请求
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden) { stop(); } else { start(); }
+        if (document.hidden) { stop(); } else { check(); start(); }
       });
 
       if (!document.hidden) { start(); }
