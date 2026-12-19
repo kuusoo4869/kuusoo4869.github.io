@@ -457,27 +457,14 @@
     // ---------- 自动刷新：站点内容更新后自动重载 ----------
     // 原理：轮询当前页面（带时间戳绕过缓存），读取响应的 Last-Modified。
     // 该时间戳由 GitHub Pages 在构建时写入，内容更新后必然变化，且每次请求稳定。
-    // 发现比「本页加载时」更新的时间戳 → 说明站点已发布新版本 → 自动 reload。
+    // 基线存在 sessionStorage：首次记录，之后一旦发现变化就更新基线并 reload。
+    // reload 后新页面读到的基线与服务器一致，不会二次 reload —— 因此不会无限循环。
     //
     // 为什么不用全文哈希：Cloudflare 的邮箱保护每次响应都会随机化密文，
     // 全文哈希必然不同，会导致无限重载。
     (function () {
-      var INTERVAL = 5000;   // 轮询间隔（毫秒）
-      var KEY = '__lr_seen__'; // sessionStorage：上次已重载到的版本时间戳
-
-      // 本页加载时服务器给的 Last-Modified（由 Cloudflare 注入的 response 头拿不到，
-      // 因此用页面自身在文档里的构建标记作基线）
-      var baseline = (document.lastModified ? new Date(document.lastModified).getTime() : 0) || 0;
-
-      // 若会话里已经记录过更新的版本，且当前文档还是旧的，说明浏览器从缓存恢复的旧页面 → 立即重载
-      try {
-        var seen = Number(sessionStorage.getItem(KEY) || 0);
-        if (seen && baseline && seen > baseline) {
-          sessionStorage.removeItem(KEY);
-          location.reload();
-          return;
-        }
-      } catch (e) { /* ignore */ }
+      var INTERVAL = 5000;        // 轮询间隔（毫秒）
+      var KEY = '__lr_seen__';    // sessionStorage：已加载版本的 Last-Modified 时间戳
 
       var timer = null;
 
@@ -493,9 +480,15 @@
           })
           .then(function (t) {
             if (t === null) return;
-            if (baseline === 0) { baseline = t; return; } // 首次拿到基线，不重载
-            if (t > baseline) {
-              // 站点已发布更新版本 → 记录版本并重载
+            var seen = 0;
+            try { seen = Number(sessionStorage.getItem(KEY) || 0); } catch (e) {}
+            if (seen === 0) {
+              // 首次：记录基线，不重载
+              try { sessionStorage.setItem(KEY, String(t)); } catch (e) {}
+              return;
+            }
+            if (t !== seen) {
+              // 站点已发布新版本 → 更新基线并重载
               try { sessionStorage.setItem(KEY, String(t)); } catch (e) {}
               location.reload();
             }
@@ -508,7 +501,7 @@
 
       // 页面可见时才轮询，后台标签页不做无用请求
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden) { stop(); } else { check(); start(); }
+        if (document.hidden) { stop(); } else { start(); }
       });
 
       if (!document.hidden) { start(); }
